@@ -14,6 +14,10 @@
  *                                                            sin voz en el navegador, se lee el texto
  * Cuenta el PRIMER intento de cada ejercicio. Con todos respondidos se guarda el resultado y, con un
  * 80 % o más, la lección queda superada y desbloquea las siguientes.
+ *
+ * Con CURSO_CONFIG.mapaLineas (English Trainer), la cabecera abre con un plano horizontal de cada línea
+ * de la lección ("lineas" de la lección; nombre y color en "lineas" de data/lecciones.json): sus estaciones en orden, las abiertas
+ * enlazadas y la actual marcada. Sustituye a la lista final de lecciones anteriores y siguientes.
  */
 (async function () {
   const K = window.Curso;
@@ -40,6 +44,56 @@
   const num = datos.lecciones.indexOf(l) + 1;
   const enlace = (x) => `<a href="${esc(K.urlLeccion(x.id))}">${esc(x.titulo)}</a>`;
 
+  /** Plano horizontal de una línea: sus estaciones en el orden del curso; las abiertas son enlaces. */
+  function tiraLinea(clave, prog) {
+    const ln = (datos.lineas || {})[clave];
+    if (!ln) return '';
+    const paradas = datos.lecciones.filter((x) => (x.lineas || [x.linea]).includes(clave));
+    const pos = paradas.indexOf(l) + 1;
+    const items = paradas.map((x) => {
+      const e = K.estado(x, prog);
+      const actual = x === l;
+      const n = datos.lecciones.indexOf(x) + 1;
+      const marca = { superada: '✓', disponible: String(n), bloqueada: '' }[e];
+      const otras = (x.lineas || []).filter((k) => k !== clave && datos.lineas[k])
+        .map((k) => `<span class="parada-chapa" style="--c:${esc(datos.lineas[k].color)}" title="${esc(datos.lineas[k].nombre)}"></span>`).join('');
+      const estadoTxt = { superada: 'superada', disponible: 'abierta', bloqueada: 'cerrada' }[e];
+      const dentro = `<span class="parada-punto" aria-hidden="true">${esc(marca)}</span>
+          <span class="parada-nombre">${esc(x.lugar || x.titulo)}</span>
+          <span class="parada-tema">${otras}${esc(x.titulo.split(':')[0])}</span>
+          <span class="visually-hidden">(${actual ? 'estás aquí, ' : ''}${estadoTxt})</span>`;
+      const clase = `parada parada-${e}${actual ? ' parada-actual' : ''}${(x.lineas || []).length > 1 ? ' correspondencia' : ''}`;
+      if (actual) return `<li class="${clase}"><span class="parada-enlace" aria-current="page">${dentro}</span></li>`;
+      if (e === 'bloqueada') return `<li class="${clase}"><span class="parada-enlace">${dentro}</span></li>`;
+      return `<li class="${clase}"><a class="parada-enlace" href="${esc(K.urlLeccion(x.id))}">${dentro}</a></li>`;
+    }).join('');
+    return `<div class="linea-tira" style="--c:${esc(ln.color)}">
+        <p class="linea-tira-cab"><span class="leccion-linea" style="--c:${esc(ln.color)}">${esc(ln.nombre)}</span>
+          <span class="text-faint">${esc(C.palabraLeccion)} ${pos} de ${paradas.length} en esta línea</span></p>
+        <div class="linea-tira-scroll"><ol class="linea-paradas" aria-label="${esc(ln.nombre)}">${items}</ol></div>
+      </div>`;
+  }
+
+  function mapaLineas(prog) {
+    if (!C.mapaLineas) return '';
+    const claves = l.lineas || (l.linea ? [l.linea] : []);
+    const tiras = claves.map((k) => tiraLinea(k, prog)).join('');
+    return tiras ? `<section class="lineas-leccion" aria-label="${claves.length > 1 ? 'Las líneas' : 'La línea'} de esta ${esc(C.palabraLeccion.toLowerCase())}">${tiras}</section>` : '';
+  }
+
+  /** En pantallas estrechas, cada tira se desplaza hasta la estación actual. */
+  function centrarTiras() {
+    document.querySelectorAll('.linea-tira-scroll').forEach((s) => {
+      const a = s.querySelector('.parada-actual');
+      if (a && s.scrollWidth > s.clientWidth) s.scrollLeft = a.offsetLeft - (s.clientWidth - a.offsetWidth) / 2;
+    });
+  }
+
+  function pintarCabecera() {
+    document.getElementById('leccion-cab').innerHTML = cabecera();
+    centrarTiras();
+  }
+
   function cabecera() {
     const prog = K.progreso();
     const est = K.estado(l, prog);
@@ -55,7 +109,8 @@
     }
     const lugar = l.lugar ? `<span class="leccion-lugar">${esc(C.iconoLugar)} ${esc(l.lugar)}</span>` : '';
     return `<nav class="migas" aria-label="Ruta"><ol><li><a href="${esc(K.url('index.html#mapa'))}">${esc(C.nombreMapa)}</a></li><li>${C.palabraLeccion} ${num}</li></ol></nav>
-      <p class="leccion-eyebrow">${lugar}${l.linea ? ` <span class="leccion-linea" style="--c:${esc((datos.lineas || {})[l.linea]?.color || 'var(--acento)')}">${esc((datos.lineas || {})[l.linea]?.nombre || '')}</span>` : ''}</p>
+      ${mapaLineas(prog)}
+      <p class="leccion-eyebrow">${lugar}${l.linea && !C.mapaLineas ? ` <span class="leccion-linea" style="--c:${esc((datos.lineas || {})[l.linea]?.color || 'var(--acento)')}">${esc((datos.lineas || {})[l.linea]?.nombre || '')}</span>` : ''}</p>
       <h1>${esc(l.titulo)}</h1>
       ${l.resumen ? `<p class="leccion-resumen">${esc(l.resumen)}</p>` : ''}
       ${aviso}`;
@@ -79,7 +134,7 @@
       ${frases ? `<section class="bloque"><h2>Frases útiles</h2><ul class="frases">${frases}</ul></section>` : ''}
       ${l.cultura ? `<aside class="bloque cultura"><h2>${esc(l.cultura.titulo)}</h2>${l.cultura.html}</aside>` : ''}
       <section class="bloque" id="ejercicios"><h2>Ejercicios</h2><div id="ejercicios-cuerpo"></div></section>
-      <nav class="leccion-siguientes" id="siguientes" aria-label="Siguientes lecciones"></nav>
+      ${C.mapaLineas ? '' : '<nav class="leccion-siguientes" id="siguientes" aria-label="Siguientes lecciones"></nav>'}
     </div>`;
   const hayVoz = await V.activar(main);
   if (!hayVoz) main.querySelectorAll('.aviso-voz').forEach((x) => { x.hidden = false; });
@@ -198,7 +253,7 @@
         <p><button class="btn btn-secundario btn-sm" type="button" data-repetir>Repetir los ejercicios</button>
         <a class="btn btn-primario btn-sm" href="${esc(K.url('index.html#mapa'))}">Volver al ${esc(C.nombreMapa)}</a></p>
       </div>`;
-    document.getElementById('leccion-cab').innerHTML = cabecera();
+    pintarCabecera();
     pintarSiguientes();
   }
 
@@ -242,6 +297,7 @@
   });
 
   function pintarSiguientes() {
+    if (!document.getElementById('siguientes')) return;
     const prog = K.progreso();
     const sig = (datos.desbloquea.get(l.id) || []).map((x) => datos.porId.get(x));
     const req = (l.requiere || []).map((x) => datos.porId.get(x));
@@ -254,12 +310,13 @@
 
   // Con la cuenta Kopi, lo que llega de otro dispositivo puede desbloquear o superar esta lección.
   document.addEventListener('curso:sincronizado', () => {
-    document.getElementById('leccion-cab').innerHTML = cabecera();
+    pintarCabecera();
     pintarSiguientes();
     if (!cuerpo.querySelector('.ejercicio') && K.puede()) rondaNueva();
   });
   // Al entrar con la cuenta (o si queda pendiente de aprobación), los ejercicios aparecen o se cambia el aviso.
   if (window.KopiCuenta) window.KopiCuenta.alCambiar(() => { if (!cuerpo.querySelector('.ejercicio')) rondaNueva(); });
+  centrarTiras();
   rondaNueva();
   pintarSiguientes();
 })();

@@ -13,8 +13,7 @@ window.CURSO_CONFIG = {
   textoBloqueada: 'Estación cerrada.',
   textoSuperada: '¡Superada! El tren sigue hacia la siguiente estación.',
   textoDesbloquea: 'Se abren las estaciones',
-  textoVienesDe: 'Estaciones anteriores',
-  textoSiguientes: 'Próximas estaciones',
+  mapaLineas: true,                    // la lección abre con el plano de su(s) línea(s) (leccion.js)
   textoFinal: '¡Has recorrido toda la red! Pronto habrá nuevas líneas.',
 };
 

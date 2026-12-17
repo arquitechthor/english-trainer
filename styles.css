@@ -244,3 +244,29 @@ h1 .acento { color: var(--acento); }
 .muestra-disponible { background: #fff; border: 3px solid var(--acento) !important; }
 .muestra-bloqueada { background: #fff; border-color: #b5bcc6 !important; }
 .muestra-correspondencia { width: 20px !important; height: 20px !important; background: #fff; border: 4px solid #0b1220 !important; }
+
+/* Plano de la(s) línea(s) al comienzo de una lección (leccion.js, CURSO_CONFIG.mapaLineas) */
+.lineas-leccion { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 22px; }
+.linea-tira { background: #fff; border: 1px solid var(--borde); border-radius: var(--radio-grande); padding: 12px 14px 6px; box-shadow: var(--sombra); }
+.linea-tira-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 4px; font-size: 13.5px; }
+.linea-tira-cab .leccion-linea { font-weight: 700; }
+.linea-tira-scroll { overflow-x: auto; padding-bottom: 6px; }
+.linea-paradas { list-style: none; display: flex; margin: 0; padding: 0; min-width: max-content; }
+.parada { position: relative; flex: 1 0 112px; max-width: 170px; }
+/* Tramo de vía hasta la estación siguiente: lleno si esta ya está superada */
+.parada:not(:last-child)::after { content: ''; position: absolute; top: 24px; left: 50%; width: 100%; height: 8px; margin-top: -4px; background: var(--c); opacity: .28; border-radius: 4px; }
+.parada-superada:not(:last-child)::after { opacity: 1; }
+.parada-enlace { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 4px 4px; color: inherit; text-decoration: none; border-radius: var(--radio); }
+a.parada-enlace:hover .parada-nombre { text-decoration: underline; }
+a.parada-enlace:focus-visible { outline: 3px solid var(--c); outline-offset: 0; }
+.parada-punto { box-sizing: border-box; width: 26px; height: 26px; margin: 3px 0 4px; border-radius: 50%; background: #fff; border: 5px solid var(--c); display: grid; place-items: center; font: 800 10.5px/1 var(--fuente-titulos); color: #0b1220; }
+.correspondencia .parada-punto { border-color: #0b1220; }
+.parada-superada .parada-punto { background: var(--c); color: #fff; }
+.parada-superada.correspondencia .parada-punto { background: #0b1220; }
+.parada-bloqueada .parada-punto { border-color: #b5bcc6; }
+.parada-actual .parada-punto { width: 34px; height: 34px; margin: -1px 0 0; font-size: 12px; box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--c); }
+.parada-nombre { font: 800 13.5px/1.25 var(--fuente-titulos); color: #0b1220; }
+.parada-tema { font-size: 12px; line-height: 1.3; color: #3e4753; }
+.parada-bloqueada .parada-nombre, .parada-bloqueada .parada-tema { color: #8a939f; }
+.parada-actual .parada-nombre { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.parada-chapa { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: 0; }
